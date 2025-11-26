@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Exercise Tracker</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: auto; padding: 20px; }
+    h1 { text-align: center; }
+    section { margin-bottom: 30px; padding: 15px; border: 1px solid #ccc; border-radius: 8px; }
+    label { display: block; margin-top: 10px; }
+    input, select { width: 100%; padding: 6px; margin-top: 4px; }
+    button { margin-top: 10px; padding: 8px 12px; }
+    pre { background: #f4f4f4; padding: 10px; border-radius: 6px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>Exercise Tracker</h1>
+
+  <!-- Crear Usuario -->
+  <section>
+    <h2>Crear Usuario</h2>
+    <input type="text" id="newUsername" placeholder="Nombre de usuario">
+    <button onclick="createUser()">Crear Usuario</button>
+    <div id="userResult"></div>
+  </section>
+
+  <!-- Añadir Ejercicio -->
+  <section>
+    <h2>Añadir Ejercicio</h2>
+    <select id="userSelect"></select>
+    <input type="text" id="description" placeholder="Descripción del ejercicio">
+    <input type="number" id="duration" placeholder="Duración (minutos)">
+    <input type="date" id="date">
+    <button onclick="addExercise()">Añadir Ejercicio</button>
+    <div id="exerciseResult"></div>
+  </section>
+
+  <!-- Ver Log -->
+  <section>
+    <h2>Ver Log de Ejercicios</h2>
+    <select id="userSelectLog"></select>
+    <input type="date" id="from">
+    <input type="date" id="to">
+    <input type="number" id="limit" placeholder="Limite">
+    <button onclick="getLog()">Obtener Log</button>
+    <div id="logResult"></div>
+  </section>
+
+  <script>
+    // Obtener usuarios para los selects
+    async function fetchUsers() {
+      const res = await fetch('/api/users');
+      const users = await res.json();
+      const select = document.getElementById('userSelect');
+      const selectLog = document.getElementById('userSelectLog');
+      select.innerHTML = '';
+      selectLog.innerHTML = '';
+      users.forEach(u => {
+        const option = document.createElement('option');
+        option.value = u._id;
+        option.textContent = u.username;
+        select.appendChild(option);
+        selectLog.appendChild(option.cloneNode(true));
+      });
+    }
+    fetchUsers();
+
+    // Crear usuario
+    async function createUser() {
+      const username = document.getElementById('newUsername').value;
+      if (!username) return alert('Ingresa un nombre de usuario');
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `username=${encodeURIComponent(username)}`
+      });
+      const data = await res.json();
+      document.getElementById('userResult').innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+      fetchUsers();
+    }
+
+    // Añadir ejercicio
+    async function addExercise() {
+      const userId = document.getElementById('userSelect').value;
+      const description = document.getElementById('description').value;
+      const duration = document.getElementById('duration').value;
+      const date = document.getElementById('date').value;
+
+      if (!description || !duration) return alert('Llena todos los campos');
+
+      const body = `description=${encodeURIComponent(description)}&duration=${encodeURIComponent(duration)}`;
+      const fullBody = date ? body + `&date=${encodeURIComponent(date)}` : body;
+
+      const res = await fetch(`/api/users/${userId}/exercises`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: fullBody
+      });
+      const data = await res.json();
+      document.getElementById('exerciseResult').innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+    }
+
+    // Obtener log
+    async function getLog() {
+      const userId = document.getElementById('userSelectLog').value;
+      const from = document.getElementById('from').value;
+      const to = document.getElementById('to').value;
+      const limit = document.getElementById('limit').value;
+
+      let query = [];
+      if (from) query.push(`from=${from}`);
+      if (to) query.push(`to=${to}`);
+      if (limit) query.push(`limit=${limit}`);
+      const qStr = query.length ? '?' + query.join('&') : '';
+
+      const res = await fetch(`/api/users/${userId}/logs${qStr}`);
+      const data = await res.json();
+      document.getElementById('logResult').innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+    }
+  </script>
+</body>
+</html>
